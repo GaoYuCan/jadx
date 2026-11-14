@@ -5,7 +5,7 @@ plugins {
 	id("com.gradleup.shadow") version "8.3.8"
 }
 
-// Official MCP Java SDK 1.0.0 is compiled for Java 17 (uses records),
+// Official MCP Java SDK is compiled for Java 17,
 // so jadx-mcp itself requires Java 17+ at compile and runtime.
 // The rest of jadx stays at Java 11.
 java {
@@ -31,7 +31,7 @@ dependencies {
 	implementation("com.google.code.gson:gson:2.13.2")
 
 	// Official MCP Java SDK (bundles core, Jackson3, stdio and Servlet transports)
-	implementation("io.modelcontextprotocol.sdk:mcp:1.0.0")
+	implementation("io.modelcontextprotocol.sdk:mcp:2.2.0")
 	implementation("org.eclipse.jetty:jetty-server:12.1.11")
 	implementation("org.eclipse.jetty.ee11:jetty-ee11-servlet:12.1.11")
 }

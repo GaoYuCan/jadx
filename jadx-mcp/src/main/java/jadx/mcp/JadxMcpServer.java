@@ -59,6 +59,8 @@ public final class JadxMcpServer {
 		McpSyncServer server = McpServer.sync(transport)
 				.serverInfo(SERVER_NAME, SERVER_VERSION)
 				.capabilities(ServerCapabilities.builder().tools(true).build())
+				// Tool handlers validate arguments and return structured INVALID_ARG errors.
+				.validateToolInputs(false)
 				.build();
 
 		registerTools(server, session);
@@ -113,6 +115,8 @@ public final class JadxMcpServer {
 		McpSyncServer server = McpServer.sync(transport)
 				.serverInfo(SERVER_NAME, SERVER_VERSION)
 				.capabilities(ServerCapabilities.builder().tools(true).build())
+				// Tool handlers validate arguments and return structured INVALID_ARG errors.
+				.validateToolInputs(false)
 				.build();
 		registerTools(server, session);
 		return server;
