@@ -5,7 +5,8 @@ import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Recoverable error raised from a tool handler. The MCP layer turns this into a {@code CallToolResult}
+ * Recoverable error raised from a tool handler. The MCP layer turns this into a
+ * {@code CallToolResult}
  * with {@code isError = true} and a structured payload that the LLM can read.
  */
 public class ToolException extends RuntimeException {

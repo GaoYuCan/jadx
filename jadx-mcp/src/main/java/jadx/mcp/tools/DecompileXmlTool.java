@@ -18,8 +18,10 @@ import jadx.mcp.util.ToolException;
  * {@code decompile_xml} tool: returns the decoded XML / textual content of a single resource file.
  * <p>
  * For binary AndroidManifest.xml / *.xml in APKs, jadx provides decoded textual XML through
- * {@link ResContainer#getText()}. For arsc / resource tables, the root container is also a textual dump.
- * Non-text resources (images, fonts, etc.) produce an UNSUPPORTED error with a hint about the resource type.
+ * {@link ResContainer#getText()}. For arsc / resource tables, the root container is also a textual
+ * dump.
+ * Non-text resources (images, fonts, etc.) produce an UNSUPPORTED error with a hint about the
+ * resource type.
  */
 public final class DecompileXmlTool extends AbstractTool {
 

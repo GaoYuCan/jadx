@@ -176,6 +176,7 @@ public final class DexProject implements Closeable {
 		args.setInlineMethods(false);
 		args.setInlineAnonymousClasses(false);
 		args.setReplaceConsts(false);
+		args.setUseImports(false);
 		JadxDecompiler decompiler = new JadxDecompiler(args);
 		decompiler.addCustomCodeLoader(new ICodeLoader() {
 			@Override

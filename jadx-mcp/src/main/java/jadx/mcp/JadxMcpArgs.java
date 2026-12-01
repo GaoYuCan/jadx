@@ -11,7 +11,8 @@ import com.beust.jcommander.ParameterException;
 /**
  * CLI arguments for {@link JadxMcpServer}.
  * <p>
- * The server always starts with no project loaded and waits for an {@code open_file} tool call from the client.
+ * The server always starts with no project loaded and waits for an {@code open_file} tool call from
+ * the client.
  */
 public class JadxMcpArgs {
 

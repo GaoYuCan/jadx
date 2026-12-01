@@ -2,6 +2,7 @@ package jadx.mcp.tools;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -9,6 +10,7 @@ import java.util.Set;
 import io.modelcontextprotocol.spec.McpSchema.JsonSchema;
 
 import jadx.api.ICodeInfo;
+import jadx.api.JadxDecompiler;
 import jadx.api.JavaClass;
 import jadx.api.JavaMethod;
 import jadx.api.metadata.ICodeAnnotation;
@@ -17,24 +19,19 @@ import jadx.api.metadata.annotations.NodeDeclareRef;
 import jadx.api.utils.CodeUtils;
 import jadx.core.dex.nodes.MethodNode;
 import jadx.mcp.JadxSession;
-import jadx.mcp.format.InlineRefAnnotator;
 import jadx.mcp.format.LineNumberPrefixer;
-import jadx.mcp.format.RefEntry;
-import jadx.mcp.format.RefTable;
-import jadx.mcp.format.RefTableBuilder;
 import jadx.mcp.format.VariableEntry;
 import jadx.mcp.format.VariableTableBuilder;
 import jadx.mcp.util.SchemaBuilder;
 import jadx.mcp.util.ToolException;
 
 /**
- * {@code decompile_code} tool: returns Java source for a class or a single method, plus a sidecar
- * refs table.
- * <p>
- * See {@link jadx.mcp.format.RefTableBuilder} for the symbol-resolution model and
- * {@link jadx.mcp.format.InlineRefAnnotator} for the optional inline annotation format.
+ * {@code decompile_code} tool: batch-decompiles 1 to 15 classes or methods to Java pseudo-code
+ * with inline full class names (FQNs) in a single pass, returning code slices and optional variable
+ * sidecars.
  */
 public final class DecompileCodeTool extends AbstractTool {
+	private static final int MAX_BATCH_TARGETS = 15;
 
 	public DecompileCodeTool(JadxSession session) {
 		super(session);
@@ -47,159 +44,172 @@ public final class DecompileCodeTool extends AbstractTool {
 
 	@Override
 	public String description() {
-		return "Decompile a class or a method to Java source. `target` is `com.foo.A` for a class or "
-				+ "`com.foo.A#bar` / `com.foo.A#bar(I)V` for a method (descriptor optional; ambiguous overloads "
-				+ "produce an AMBIGUOUS error listing all candidates). When `annotate` is `sidecar` (default) the "
-				+ "raw decompiled source is returned with a fixed-width line-number gutter and a separate `refs` "
-				+ "array; each ref carries a stable `ref_id` you pass to `resolve_ref` (no need to count lines or "
-				+ "columns). When `annotate` is `inline` or `both`, the source itself is decorated with "
-				+ "`/*->Target#Rxx*/` block comments pinned to each call so deeply nested calls remain "
-				+ "unambiguous. `annotate=off` returns just the source. The line numbers in `code` and in `refs` "
-				+ "refer to the full Java class. Set `include_variables=true` to include variable names, types, and locations.";
+		return "Decompile 1 to 15 classes or methods to Java pseudo-code in a single call (batch mode via `targets`; "
+				+ "pass a 1-element array `[\"com.foo.A\"]` for a single target, or multiple targets to share one "
+				+ "decompiler pass and save round-trips). Each item uses `'com.foo.A'` for a class or "
+				+ "`'com.foo.A#bar'` / `'com.foo.A#bar(I)V'` for a method (descriptor optional; ambiguous overloads "
+				+ "report an inline AMBIGUOUS error listing all candidates). Errors on individual items are reported "
+				+ "inline inside `results` (`error: true`) without failing the rest of the batch. "
+				+ "Returns `{ count, success_count, error_count, results }` with inline full class names (FQNs) "
+				+ "directly inside the pseudo-code and an optional fixed-width line-number gutter. Line numbers always "
+				+ "refer to the full Java class. Set `include_variables=true` to include variable names, types, and "
+				+ "locations.";
 	}
 
 	@Override
 	public JsonSchema schema() {
 		return SchemaBuilder.object()
-				.string("target", "FQN target: 'com.foo.A' (class) or 'com.foo.A#bar' / 'com.foo.A#bar(I)V' (method).", true)
-				.enumString("annotate", "How to surface symbol references. Default 'sidecar'.", false,
-						"off", "sidecar", "inline", "both")
-				.bool("line_numbers", "Add a line-number gutter to `code`. Default true.", false)
-				.bool("include_variables", "Include variable metadata in a `variables` sidecar. Default false.", false)
+				.stringArray("targets",
+						"Required list of 1 to 15 FQN targets to decompile (pass a 1-element array for a single "
+								+ "class/method, e.g. ['com.foo.A'] or ['com.foo.A#bar(I)V']).",
+						true)
+				.bool("line_numbers", "Add a line-number gutter to each item's `code`. Default true.", false)
+				.bool("include_variables",
+						"Include variable metadata in a `variables` sidecar for each item. Default false.", false)
 				.build();
 	}
 
 	@Override
 	protected Object call(Map<String, Object> args) {
-		Target target = TargetParser.parse(requireString(args, "target"));
-		String annotate = optString(args, "annotate", "sidecar");
+		List<String> rawTargets = optStringList(args, "targets");
+		if (rawTargets == null || rawTargets.isEmpty()) {
+			throw ToolException.invalidArg(
+					"targets", "must be a non-empty array of 1 to " + MAX_BATCH_TARGETS + " target strings");
+		}
+		if (rawTargets.size() > MAX_BATCH_TARGETS) {
+			throw ToolException.invalidArg("targets", "at most " + MAX_BATCH_TARGETS + " targets per call");
+		}
+
 		boolean lineNumbers = optBool(args, "line_numbers", true);
 		boolean includeVariables = optBool(args, "include_variables", false);
+		return callBatch(rawTargets, lineNumbers, includeVariables);
+	}
 
-		return session.withDecompiler(project -> Set.of(target.classFqn()), decompiler -> {
-			JavaClass javaClass = TargetResolver.resolveClass(decompiler, target.classFqn());
-			ICodeInfo codeInfo = javaClass.getCodeInfo();
-			String classCode = codeInfo.getCodeStr();
+	private Map<String, Object> callBatch(List<String> rawTargets, boolean lineNumbers, boolean includeVariables) {
+		List<ParsedEntry> parsed = new ArrayList<>(rawTargets.size());
+		for (String raw : rawTargets) {
+			try {
+				parsed.add(new ParsedEntry(raw, TargetParser.parse(raw), null));
+			} catch (ToolException e) {
+				parsed.add(new ParsedEntry(raw, null, e));
+			}
+		}
 
-			// build (or fetch cached) RefTable for the entire class -- ref_ids are class-scoped & stable
-			boolean wantRefs = !"off".equals(annotate);
-			RefTable refTable = null;
-			if (wantRefs) {
-				refTable = session.refCache().getIfFresh(javaClass.getFullName(), codeInfo);
-				if (refTable == null) {
-					refTable = RefTableBuilder.build(decompiler, javaClass);
-					session.refCache().put(javaClass.getFullName(), codeInfo, refTable);
+		return session.withDecompiler(project -> {
+			Set<String> scope = new LinkedHashSet<>();
+			for (ParsedEntry pe : parsed) {
+				if (pe.target != null && project.classes().containsKey(pe.target.classFqn())) {
+					scope.add(pe.target.classFqn());
 				}
 			}
-
-			// figure out which slice to return (whole class or method-only)
-			Slice slice;
-			if (target.isClass()) {
-				slice = new Slice("class", null, classCode, 1);
-			} else {
-				JavaMethod method = TargetResolver.resolveMethod(decompiler, target);
-				slice = sliceMethod(javaClass, method, codeInfo, classCode);
-			}
-
-			// project refs onto the slice (line filter); ref_ids stay class-scoped
-			List<RefEntry> sliceRefs;
-			if (refTable == null) {
-				sliceRefs = List.of();
-			} else if (target.isClass()) {
-				sliceRefs = refTable.entries();
-			} else {
-				int endLine = slice.firstLine + countLines(slice.rawCode) - 1;
-				sliceRefs = new ArrayList<>();
-				for (RefEntry e : refTable.entries()) {
-					if (e.line() >= slice.firstLine && e.line() <= endLine) {
-						sliceRefs.add(e);
-					}
+			return scope;
+		}, decompiler -> {
+			List<Map<String, Object>> results = new ArrayList<>(parsed.size());
+			int successCount = 0;
+			int errorCount = 0;
+			for (ParsedEntry pe : parsed) {
+				if (pe.parseError != null) {
+					results.add(batchErrorRow(pe.raw, pe.parseError));
+					errorCount++;
+					continue;
+				}
+				try {
+					Map<String, Object> item = decompileOne(decompiler, pe.target, lineNumbers, includeVariables);
+					item.put("target", pe.raw);
+					results.add(item);
+					successCount++;
+				} catch (ToolException e) {
+					results.add(batchErrorRow(pe.raw, e));
+					errorCount++;
+				} catch (Throwable t) {
+					results.add(Map.of("target", pe.raw, "error", true, "code", "INTERNAL", "message",
+							t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName()));
+					errorCount++;
 				}
 			}
-
-			List<VariableEntry> sliceVariables = List.of();
-			if (includeVariables) {
-				List<VariableEntry> allVariables = VariableTableBuilder.build(decompiler, javaClass);
-				if (target.isClass()) {
-					sliceVariables = allVariables;
-				} else {
-					int endLine = slice.firstLine + countLines(slice.rawCode) - 1;
-					sliceVariables = new ArrayList<>();
-					for (VariableEntry variable : allVariables) {
-						if (variable.line() >= slice.firstLine && variable.line() <= endLine) {
-							sliceVariables.add(variable);
-						}
-					}
-				}
-			}
-
-			// shape the rendered code
-			String code = slice.rawCode;
-			boolean wantInline = "inline".equals(annotate) || "both".equals(annotate);
-			if (wantInline && !sliceRefs.isEmpty()) {
-				if (target.isClass()) {
-					code = InlineRefAnnotator.annotate(classCode, javaClass.getFullName(), sliceRefs);
-				} else {
-					// annotate the slice in isolation: shift entries' defPos relative to slice start
-					int sliceOffset = slice.startOffsetInClass;
-					List<RefEntry> shifted = new ArrayList<>(sliceRefs.size());
-					for (RefEntry e : sliceRefs) {
-						shifted.add(new RefEntry(e.refId(), e.line(), e.col(),
-								e.defPos() - sliceOffset, e.kind(),
-								e.targetFqn(), e.targetMember(), e.targetDescriptor(), e.snippet()));
-					}
-					code = InlineRefAnnotator.annotate(slice.rawCode, javaClass.getFullName(), shifted);
-				}
-			}
-			if (lineNumbers) {
-				if (slice.firstLine == 1) {
-					code = LineNumberPrefixer.prefix(code);
-				} else {
-					code = renumberPrefix(code, slice.firstLine);
-				}
-			}
-
-			Map<String, Object> result = new LinkedHashMap<>();
-			result.put("class_fqn", javaClass.getFullName());
-			result.put("scope", slice.scope);
-			if (slice.methodDescriptor != null) {
-				result.put("method_descriptor", slice.methodDescriptor);
-			}
-			result.put("first_line", slice.firstLine);
-			result.put("annotate", annotate);
-			result.put("code", code);
-			if (wantRefs && !"inline".equals(annotate)) {
-				result.put("refs", refsAsMaps(sliceRefs));
-			}
-			if (includeVariables) {
-				result.put("variables", variablesAsMaps(sliceVariables));
-			}
-			return result;
+			Map<String, Object> body = new LinkedHashMap<>();
+			body.put("count", results.size());
+			body.put("success_count", successCount);
+			body.put("error_count", errorCount);
+			body.put("results", results);
+			return body;
 		});
 	}
 
-	// ---------- internal helpers ----------
-
-	private static List<Map<String, Object>> refsAsMaps(List<RefEntry> refs) {
-		List<Map<String, Object>> out = new ArrayList<>(refs.size());
-		for (RefEntry e : refs) {
-			Map<String, Object> m = new LinkedHashMap<>();
-			m.put("ref_id", e.refId());
-			m.put("line", e.line());
-			m.put("col", e.col());
-			m.put("kind", e.kind().name());
-			m.put("target_fqn", e.targetFqn());
-			if (e.targetMember() != null) {
-				m.put("target_member", e.targetMember());
-			}
-			if (e.targetDescriptor() != null) {
-				m.put("target_descriptor", e.targetDescriptor());
-			}
-			m.put("snippet", e.snippet());
-			out.add(m);
+	private static Map<String, Object> batchErrorRow(String rawTarget, ToolException e) {
+		Map<String, Object> row = new LinkedHashMap<>();
+		row.put("target", rawTarget);
+		row.put("error", true);
+		row.put("code", e.code().name());
+		row.put("message", e.getMessage());
+		if (e.details() != null && !e.details().isEmpty()) {
+			row.put("details", e.details());
 		}
-		return out;
+		return row;
 	}
+
+	private record ParsedEntry(String raw, Target target, ToolException parseError) {
+	}
+
+	/**
+	 * Decompile and slice a single class or method on an already-loaded local decompiler instance.
+	 */
+	public static Map<String, Object> decompileOne(
+			JadxDecompiler decompiler, Target target, boolean lineNumbers, boolean includeVariables) {
+		JavaClass javaClass = TargetResolver.resolveClass(decompiler, target.classFqn());
+		ICodeInfo codeInfo = javaClass.getCodeInfo();
+		String classCode = codeInfo.getCodeStr();
+
+		// figure out which slice to return (whole class or method-only)
+		Slice slice;
+		if (target.isClass()) {
+			slice = new Slice("class", null, classCode, 1);
+		} else {
+			JavaMethod method = TargetResolver.resolveMethod(decompiler, target);
+			slice = sliceMethod(javaClass, method, codeInfo, classCode);
+		}
+
+		List<VariableEntry> sliceVariables = List.of();
+		if (includeVariables) {
+			List<VariableEntry> allVariables = VariableTableBuilder.build(decompiler, javaClass);
+			if (target.isClass()) {
+				sliceVariables = allVariables;
+			} else {
+				int endLine = slice.firstLine + countLines(slice.rawCode) - 1;
+				sliceVariables = new ArrayList<>();
+				for (VariableEntry variable : allVariables) {
+					if (variable.line() >= slice.firstLine && variable.line() <= endLine) {
+						sliceVariables.add(variable);
+					}
+				}
+			}
+		}
+
+		// shape the rendered code
+		String code = slice.rawCode;
+		if (lineNumbers) {
+			if (slice.firstLine == 1) {
+				code = LineNumberPrefixer.prefix(code);
+			} else {
+				code = renumberPrefix(code, slice.firstLine);
+			}
+		}
+
+		Map<String, Object> result = new LinkedHashMap<>();
+		result.put("class_fqn", javaClass.getFullName());
+		result.put("scope", slice.scope);
+		if (slice.methodDescriptor != null) {
+			result.put("method_descriptor", slice.methodDescriptor);
+		}
+		result.put("first_line", slice.firstLine);
+		result.put("code", code);
+		if (includeVariables) {
+			result.put("variables", variablesAsMaps(sliceVariables));
+		}
+		return result;
+	}
+
+	// ---------- internal helpers ----------
 
 	private static List<Map<String, Object>> variablesAsMaps(List<VariableEntry> variables) {
 		List<Map<String, Object>> out = new ArrayList<>(variables.size());
@@ -225,15 +235,13 @@ public final class DecompileCodeTool extends AbstractTool {
 					"Could not slice method body for " + javaClass.getFullName() + "#" + method.getName()
 							+ " (no metadata)");
 		}
-		// extend end to the end of its line so the ".}" closing brace is included
+		// extend end to the end of its line so the enclosing closing brace is included
 		int lineEnd = CodeUtils.getLineEndForPos(classCode, endInClass);
 		String body = classCode.substring(startInClass, lineEnd);
 		int firstLine = lineNumberAt(classCode, startInClass);
 		String shortId = mthNode.getMethodInfo().getShortId();
 		String descriptor = shortId.substring(shortId.indexOf('('));
-		Slice s = new Slice("method", descriptor, body, firstLine);
-		s.startOffsetInClass = startInClass;
-		return s;
+		return new Slice("method", descriptor, body, firstLine);
 	}
 
 	private static int methodStartInClass(MethodNode mth, ICodeInfo codeInfo) {
@@ -312,7 +320,6 @@ public final class DecompileCodeTool extends AbstractTool {
 		final String methodDescriptor;
 		final String rawCode;
 		final int firstLine;
-		int startOffsetInClass = 0;
 
 		Slice(String scope, String methodDescriptor, String rawCode, int firstLine) {
 			this.scope = scope;

@@ -17,7 +17,8 @@ import jadx.mcp.util.ToolException;
 /**
  * {@code disassemble} tool: returns smali for a class or for a single method.
  * <p>
- * Smali is a textual representation that already contains FQNs, so there is no RefTable / inline-annotation
+ * Smali is a textual representation that already contains FQNs, so there is no RefTable /
+ * inline-annotation
  * machinery here -- every reference is already explicit in the text.
  */
 public final class DisassembleTool extends AbstractTool {

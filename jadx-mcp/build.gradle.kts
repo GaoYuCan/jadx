@@ -34,6 +34,8 @@ dependencies {
 	implementation("io.modelcontextprotocol.sdk:mcp:2.2.0")
 	implementation("org.eclipse.jetty:jetty-server:12.1.11")
 	implementation("org.eclipse.jetty.ee11:jetty-ee11-servlet:12.1.11")
+
+	testImplementation(project(":jadx-plugins:jadx-smali-input"))
 }
 
 application {

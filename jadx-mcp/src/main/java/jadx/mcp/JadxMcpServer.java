@@ -19,12 +19,12 @@ import jadx.mcp.tools.ListClassMembersTool;
 import jadx.mcp.tools.ListClassesTool;
 import jadx.mcp.tools.ListResourcesTool;
 import jadx.mcp.tools.OpenFileTool;
-import jadx.mcp.tools.ResolveRefTool;
 import jadx.mcp.tools.RunScriptTool;
 import jadx.mcp.tools.SearchCodeTool;
 import jadx.mcp.tools.SearchResourceTool;
 import jadx.mcp.tools.SearchStringsTool;
 import jadx.mcp.tools.SearchSymbolTool;
+import jadx.mcp.tools.TraceCallersTool;
 import jadx.mcp.tools.XrefsToTool;
 
 /**
@@ -137,7 +137,7 @@ public final class JadxMcpServer {
 		server.addTool(new SearchCodeTool(session).spec());
 		server.addTool(new SearchResourceTool(session).spec());
 		server.addTool(new XrefsToTool(session).spec());
-		server.addTool(new ResolveRefTool(session).spec());
+		server.addTool(new TraceCallersTool(session).spec());
 		// browse / navigate / analyze tools
 		server.addTool(new ListClassMembersTool(session).spec());
 		server.addTool(new ListClassesTool(session).spec());

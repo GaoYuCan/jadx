@@ -21,8 +21,10 @@ import jadx.mcp.search.SearchEngine;
 import jadx.mcp.util.SchemaBuilder;
 
 /**
- * {@code search_resource} tool: scans decoded XML / text resources for a pattern, with the same regex /
- * ignore-case knobs as {@code search_code}, plus path-based filtering and a max-size cap to avoid OOMs on
+ * {@code search_resource} tool: scans decoded XML / text resources for a pattern, with the same
+ * regex /
+ * ignore-case knobs as {@code search_code}, plus path-based filtering and a max-size cap to avoid
+ * OOMs on
  * outsized assets.
  */
 public final class SearchResourceTool extends AbstractTool {
@@ -163,7 +165,9 @@ public final class SearchResourceTool extends AbstractTool {
 		return result;
 	}
 
-	/** Translate a simple POSIX-style glob into a regex. Supports {@code *}, {@code ?}, and {@code **}. */
+	/**
+	 * Translate a simple POSIX-style glob into a regex. Supports {@code *}, {@code ?}, and {@code **}.
+	 */
 	private static Pattern globToRegex(String glob) {
 		StringBuilder re = new StringBuilder("^");
 		int i = 0;

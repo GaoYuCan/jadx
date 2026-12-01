@@ -10,8 +10,10 @@ import io.modelcontextprotocol.spec.McpSchema.JsonSchema;
 /**
  * Tiny helper for building {@link JsonSchema} input schemas for MCP tools.
  * <p>
- * The MCP {@link JsonSchema} record accepts a {@code Map<String, Object>} for {@code properties} where each
- * value is itself a JSON-schema fragment (e.g. {@code Map.of("type", "string", "description", "...")}).
+ * The MCP {@link JsonSchema} record accepts a {@code Map<String, Object>} for {@code properties}
+ * where each
+ * value is itself a JSON-schema fragment (e.g.
+ * {@code Map.of("type", "string", "description", "...")}).
  * This builder cuts down on boilerplate while keeping the schemas readable.
  */
 public final class SchemaBuilder {

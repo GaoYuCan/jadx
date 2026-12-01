@@ -92,8 +92,8 @@ class ProjectToolsTest {
 		OpenFileTool tool = new OpenFileTool(session);
 		for (Path unsupported : List.of(project, zip)) {
 			assertThatThrownBy(() -> tool.call(Map.of("path", unsupported.toString())))
-					.isInstanceOfSatisfying(ToolException.class, error ->
-							assertThat(error.code()).isEqualTo(ToolException.Code.UNSUPPORTED));
+					.isInstanceOfSatisfying(ToolException.class,
+							error -> assertThat(error.code()).isEqualTo(ToolException.Code.UNSUPPORTED));
 		}
 		assertThat(session.getInputFile()).isEqualTo(input.toFile());
 	}

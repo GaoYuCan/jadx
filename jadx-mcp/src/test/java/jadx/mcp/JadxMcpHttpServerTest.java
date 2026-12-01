@@ -48,8 +48,8 @@ class JadxMcpHttpServerTest {
 				assertThat(client.listTools().tools())
 						.extracting(tool -> tool.name())
 						.hasSize(16)
-						.doesNotContain("rename", "save_project", "inheritance_tree", "method_overrides")
-						.contains("open_file", "current_project", "decompile_code", "run_script");
+						.doesNotContain("rename", "save_project", "inheritance_tree", "method_overrides", "resolve_ref")
+						.contains("open_file", "current_project", "decompile_code", "trace_callers", "run_script");
 
 				checkToolArguments(client);
 			}
@@ -61,9 +61,11 @@ class JadxMcpHttpServerTest {
 	private static void checkToolArguments(McpSyncClient client) {
 		assertInvalidArg(client, "open_file", Map.of("path", "sample.apk", "mode", "fast"), "mode");
 		assertInvalidArg(client, "search_code", Map.of("query", ".method", "target", "smali"), "target");
-		assertInvalidArg(client, "resolve_ref", Map.of("class_fqn", "HelloWorld", "ref_id", "R1", "max_uses", 10), "max_uses");
+		assertInvalidArg(client, "decompile_code", Map.of("target", "HelloWorld"), "target");
 		assertInvalidArg(client, "xrefs_to", Map.of(
-				"kind", "method", "target_fqn", "java.io.PrintStream#println", "descriptor", "(I)V"), "descriptor");
+				"kind", "method", "targets", java.util.List.of("java.io.PrintStream#println"), "descriptor", "(I)V"),
+				"descriptor");
+		assertInvalidArg(client, "trace_callers", Map.of("target", "HelloWorld#main", "depth", 3), "depth");
 		assertInvalidArg(client, "search_symbol", Map.of(
 				"kind", "class", "filter", Map.of("include_raw_names", true)), "filter.include_raw_names");
 		assertInvalidArg(client, "search_symbol", Map.of(

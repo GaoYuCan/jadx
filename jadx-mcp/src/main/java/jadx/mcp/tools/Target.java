@@ -14,7 +14,9 @@ import org.jetbrains.annotations.Nullable;
  * </pre>
  */
 public final class Target {
-	public enum Kind { CLASS, METHOD }
+	public enum Kind {
+		CLASS, METHOD
+	}
 
 	private final Kind kind;
 	private final String classFqn;
@@ -47,7 +49,10 @@ public final class Target {
 		return memberDescriptor;
 	}
 
-	/** Method short-id formatted as {@code name(args)ret}, suitable for {@code ClassNode#searchMethodByShortId}. */
+	/**
+	 * Method short-id formatted as {@code name(args)ret}, suitable for
+	 * {@code ClassNode#searchMethodByShortId}.
+	 */
 	public @Nullable String shortId() {
 		return shortId;
 	}

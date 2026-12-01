@@ -19,12 +19,16 @@ import jadx.mcp.util.SchemaBuilder;
 import jadx.mcp.util.ToolException;
 
 /**
- * {@code list_classes} tool: walk the package tree and list classes at the requested depth, plus the
- * immediate sub-packages so the LLM can pick where to drill in next. Acts like {@code ls}: by default
- * shows one level relative to {@code package_prefix} (a directory listing), {@code max_depth=0} flattens
+ * {@code list_classes} tool: walk the package tree and list classes at the requested depth, plus
+ * the
+ * immediate sub-packages so the LLM can pick where to drill in next. Acts like {@code ls}: by
+ * default
+ * shows one level relative to {@code package_prefix} (a directory listing), {@code max_depth=0}
+ * flattens
  * the whole subtree (recursive {@code ls -R}).
  *
- * <p>Pure metadata — never triggers decompilation.
+ * <p>
+ * Pure metadata — never triggers decompilation.
  */
 public final class ListClassesTool extends AbstractTool {
 
@@ -167,7 +171,8 @@ public final class ListClassesTool extends AbstractTool {
 	// ---------- depth-aware filtering ----------
 
 	/**
-	 * Depth of {@code pkg} relative to {@code prefix}: 0 if equal, k if {@code pkg = prefix + ".x1.x2…xk"}.
+	 * Depth of {@code pkg} relative to {@code prefix}: 0 if equal, k if
+	 * {@code pkg = prefix + ".x1.x2…xk"}.
 	 * Returns {@code null} when {@code pkg} is not under {@code prefix}.
 	 */
 	private static Integer depthRelativeTo(String pkg, String prefix) {

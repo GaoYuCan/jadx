@@ -14,20 +14,27 @@ import jadx.mcp.util.ToolException;
 /**
  * {@code search_symbol} tool: fast metadata-only name lookup with structured filters.
  *
- * <p>Top-level params control HOW the name is matched (regex / case / full-name) and pagination.
+ * <p>
+ * Top-level params control HOW the name is matched (regex / case / full-name) and pagination.
  * Structural constraints (package, class scope, annotation, supertype, access flags,
- * class kind) live under one nested {@code filter} object — keeps the schema flat for an LLM regardless
+ * class kind) live under one nested {@code filter} object — keeps the schema flat for an LLM
+ * regardless
  * of how many filters are added later.
  *
- * <p>Filter parsing and predicate logic live in {@link SymbolFilter}; this class is just the request
+ * <p>
+ * Filter parsing and predicate logic live in {@link SymbolFilter}; this class is just the request
  * handler / iteration loop.
  *
- * <p>The {@code annotation} filter applies to whichever node {@code kind} selects (class, method, or
+ * <p>
+ * The {@code annotation} filter applies to whichever node {@code kind} selects (class, method, or
  * field) because all three nodes store annotations under the same
  * {@link jadx.api.plugins.input.data.attributes.JadxAttrType#ANNOTATION_LIST} key.
  *
- * <p>Each hit carries a ready-to-use {@code target} string ({@code com.foo.A} / {@code com.foo.A#bar} /
- * {@code com.foo.A#bar(I)V}) that can be pasted straight into {@code decompile_code}, {@code disassemble},
+ * <p>
+ * Each hit carries a ready-to-use {@code target} string ({@code com.foo.A} / {@code com.foo.A#bar}
+ * /
+ * {@code com.foo.A#bar(I)V}) that can be pasted straight into {@code decompile_code},
+ * {@code disassemble},
  * {@code xrefs_to}, etc. — no second lookup needed.
  */
 public final class SearchSymbolTool extends AbstractTool {
@@ -62,7 +69,7 @@ public final class SearchSymbolTool extends AbstractTool {
 				+ "  // a single class's onCreate\n"
 				+ "  kind=method, query=\"onCreate\", filter={\"class_fqn\": \"com.foo.Bar\"}\n\n"
 				+ "Each hit returns a ready-to-use `target` string (e.g. 'com.foo.A#bar(I)V') accepted "
-				+ "verbatim by `decompile_code`, `disassemble`, `xrefs_to`, etc.";
+				+ "verbatim in `decompile_code` (`targets`), `xrefs_to` (`targets`), or `disassemble` (`target`).";
 	}
 
 	@Override

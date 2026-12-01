@@ -12,8 +12,10 @@ import jadx.mcp.util.SchemaBuilder;
 /**
  * {@code close_file} tool: drop the currently loaded project (DEX index and caches).
  * <p>
- * Idempotent: calling it when nothing is loaded simply returns {@code was_loaded=false}. Useful before a long
- * pause to free memory, or as an explicit "I'm done with this APK" signal before {@code open_file}-ing the next.
+ * Idempotent: calling it when nothing is loaded simply returns {@code was_loaded=false}. Useful
+ * before a long
+ * pause to free memory, or as an explicit "I'm done with this APK" signal before
+ * {@code open_file}-ing the next.
  */
 public final class CloseFileTool extends AbstractTool {
 

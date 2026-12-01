@@ -3,7 +3,8 @@ package jadx.mcp.format;
 /**
  * Prepends a fixed-width line number gutter to each line: {@code "   42| <line content>"}.
  * <p>
- * Pure decoration: line count is preserved, so an LLM that picks a line number from this output can use the
+ * Pure decoration: line count is preserved, so an LLM that picks a line number from this output can
+ * use the
  * same number in {@code search_code} hits or {@code xrefs_to} responses without any translation.
  */
 public final class LineNumberPrefixer {
@@ -11,7 +12,10 @@ public final class LineNumberPrefixer {
 	private LineNumberPrefixer() {
 	}
 
-	/** Optionally render only the given inclusive {@code [fromLine, toLine]} range. {@code 0 / Integer.MAX_VALUE} -> all. */
+	/**
+	 * Optionally render only the given inclusive {@code [fromLine, toLine]} range.
+	 * {@code 0 / Integer.MAX_VALUE} -> all.
+	 */
 	public static String prefix(String code) {
 		return prefix(code, 1, Integer.MAX_VALUE);
 	}

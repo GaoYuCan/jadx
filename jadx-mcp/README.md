@@ -121,21 +121,11 @@ jadx-mcp/bin/jadx-mcp.sh \
 
 | 工具 | 用途 |
 | --- | --- |
-| `decompile_code` | 反编译一个类或一个方法为 Java 源码。默认返回带行号的源码和旁路 `refs` 数组；`refs` 中的 `ref_id` 可交给 `resolve_ref`。设置 `include_variables=true` 会额外返回变量元数据。 |
+| `decompile_code` | 批量反编译 1–15 个类或方法（通过 `targets` 数组，单目标传 1 元数组，多个目标复用同一局部反编译器上下文），直接生成带内联完整类名（FQN、`useImports=false`）的 Java 伪代码。支持 `line_numbers`（默认 `true`）与 `include_variables=true`（附带变量表）。单个目标失败会在 `results` 内联返回而不中断整批。 |
 | `disassemble` | 反汇编一个类或一个方法为 smali。 |
 | `decompile_xml` | 按资源路径解码 Android XML 或文本资源。 |
-| `resolve_ref` | 把 `decompile_code` 返回的 `(class_fqn, ref_id)` 解析为具体的类、方法或字段。查找引用方用 `xrefs_to`。 |
 
-`decompile_code` 的 `annotate` 参数：
-
-| 值 | 效果 |
-| --- | --- |
-| `sidecar` | 默认值。源码保持干净，引用信息放在 `refs[]` 中。 |
-| `inline` | 在源码调用点插入 `/*->Target#Rxx*/` 标记，适合复杂链式调用。 |
-| `both` | 同时返回 `refs[]` 和内联标记。 |
-| `off` | 只返回源码。 |
-
-`decompile_code` 与 `resolve_ref` 使用同一套 Java 源码坐标。`search_code` 返回 Smali 行号，`xrefs_to` 返回字节码偏移。
+`decompile_code` 直接输出带完整 FQN 的伪代码，`search_code` 返回 Smali 行号，`xrefs_to` 返回字节码偏移。
 
 ### 搜索与分析
 
@@ -145,7 +135,8 @@ jadx-mcp/bin/jadx-mcp.sh \
 | `search_strings` | 在 dex 字符串常量、final 字段 encoded values、注解参数中搜索字符串；不反编译。 |
 | `search_code` | 按 `query` 全文搜索 Smali。 |
 | `search_resource` | 在解码后的文本资源中搜索，支持正则、忽略大小写、路径前缀和 glob。 |
-| `xrefs_to` | 查询 DEX 指令中对类、方法和字段的引用。外部方法和重载方法的签名写在 `target_fqn` 中，如 `java.io.PrintStream#println(Ljava/lang/String;)V`。 |
+| `xrefs_to` | 批量查询 DEX 指令中对 1–30 个类、方法或字段的引用（通过 `targets` 数组与每个 `DexProject` 缓存的倒排索引），省略 `kind` 时按符号语法自动推断类型；方法不带 JVM 描述符时自动匹配全部同名重载（含外部类如 `android.content.Context#startActivity`）。 |
+| `trace_callers` | 从目标方法沿 `xrefs_to` 向上追溯调用树（`max_depth`、`max_branch`）。遇到 Android 组件生命周期/`@JavascriptInterface`/`Binder.onTransact` 停止并标记；遇到高扇出工具方法停止并给出样板调用方；遇到 `Runnable`/`Handler`/Listener 等异步或接口断链时自动补充 `<init>`/类实例化位置，并可选一次批量反编译沿途源码片段（最多 12 个）。 |
 
 ## 字节码优先的默认设置
 
@@ -155,6 +146,7 @@ jadx-mcp 会关闭一组“让源码更好看但会改写符号结构”的 jadx
 
 | 设置 | 原因 |
 | --- | --- |
+| `useImports=false` | 禁用文件顶部 `import` 折叠，在反编译伪代码中直接输出完整类名（FQN），切片到方法体也无歧义，无需额外的 `resolve_ref` 往返。 |
 | `deobfuscationOn=false` | 不生成 dex 中不存在的去混淆别名。 |
 | `useSourceNameAsClassNameAlias=NEVER` | 不用 `SourceFile` 推导类名别名。 |
 | `renameCaseSensitive=false` / `renameValid=false` / `renamePrintable=false` | 不为了 Java 源码合法性改写标识符，保持与字节码符号一致。 |

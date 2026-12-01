@@ -15,7 +15,8 @@ import org.slf4j.LoggerFactory;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 
 /**
- * Keeps oversized tool responses out of the stdio MCP payload by writing the full JSON to a local file.
+ * Keeps oversized tool responses out of the stdio MCP payload by writing the full JSON to a local
+ * file.
  */
 public final class ToolOutputManager {
 

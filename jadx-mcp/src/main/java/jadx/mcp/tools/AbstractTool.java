@@ -22,7 +22,8 @@ import jadx.mcp.util.ToolOutputManager;
 
 /**
  * Common boilerplate for jadx-mcp tools: builds the {@link SyncToolSpecification},
- * wraps handler exceptions into structured tool-error results, and provides typed argument extraction.
+ * wraps handler exceptions into structured tool-error results, and provides typed argument
+ * extraction.
  */
 public abstract class AbstractTool {
 

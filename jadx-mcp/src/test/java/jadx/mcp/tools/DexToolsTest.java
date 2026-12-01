@@ -52,8 +52,7 @@ class DexToolsTest {
 		Map<String, Object> layout = call(new DecompileXmlTool(session),
 				Map.of("resource_path", "res/layout/activity_main.xml", "line_numbers", false));
 		assertThatThrownBy(() -> new DecompileXmlTool(session).call(Map.of("resource_path", "activity_main.xml")))
-				.isInstanceOfSatisfying(ToolException.class, error ->
-						assertThat(error.code()).isEqualTo(ToolException.Code.NOT_FOUND));
+				.isInstanceOfSatisfying(ToolException.class, error -> assertThat(error.code()).isEqualTo(ToolException.Code.NOT_FOUND));
 
 		Map<String, Object> search = call(new SearchResourceTool(session), Map.of("query", "manifest"));
 		assertThat(((Number) search.get("count")).intValue()).isPositive();
@@ -71,9 +70,9 @@ class DexToolsTest {
 
 		Map<String, Object> members = call(new ListClassMembersTool(session), Map.of("class_fqn", fqn));
 		assertThat(members).containsEntry("class_fqn", fqn);
-		Map<String, Object> code = call(new DecompileCodeTool(session),
-				Map.of("target", fqn, "annotate", "off"));
-		assertThat((String) code.get("code")).contains("class");
+		Map<String, Object> codeBatch = call(new DecompileCodeTool(session),
+				Map.of("targets", List.of(fqn)));
+		assertThat(firstResult(codeBatch).get("code").toString()).contains("class");
 		Map<String, Object> smali = call(new DisassembleTool(session), Map.of("target", fqn));
 		assertThat((String) smali.get("code")).contains(".class");
 		Map<String, Object> symbols = call(new SearchSymbolTool(session),
@@ -101,8 +100,9 @@ class DexToolsTest {
 				Map.of("kind", "field", "query", "activity_main"));
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> fieldHits = (List<Map<String, Object>>) fields.get("hits");
-		Map<String, Object> xrefs = call(new XrefsToTool(session), Map.of(
-				"target_fqn", fieldHits.get(0).get("target"), "kind", "field"));
+		Map<String, Object> xrefsBatch = call(new XrefsToTool(session), Map.of(
+				"targets", List.of(fieldHits.get(0).get("target")), "kind", "field"));
+		Map<String, Object> xrefs = firstResult(xrefsBatch);
 		assertThat(((Number) xrefs.get("total")).intValue()).isPositive();
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> uses = (List<Map<String, Object>>) xrefs.get("uses");
@@ -116,8 +116,8 @@ class DexToolsTest {
 		assertThat(opened).containsEntry("class_count", 1);
 		XrefsToTool tool = new XrefsToTool(session);
 		String method = "java.io.PrintStream#println";
-		Map<String, Object> methodRefs = call(tool, Map.of(
-				"kind", "method", "target_fqn", method + "(Ljava/lang/String;)V"));
+		Map<String, Object> methodRefs = firstResult(call(tool, Map.of(
+				"kind", "method", "targets", List.of(method + "(Ljava/lang/String;)V"))));
 		assertThat(methodRefs).containsEntry("total", 1).doesNotContainKey("total_app");
 		@SuppressWarnings("unchecked")
 		List<Map<String, Object>> uses = (List<Map<String, Object>>) methodRefs.get("uses");
@@ -125,20 +125,22 @@ class DexToolsTest {
 				.containsEntry("in_class", "HelloWorld")
 				.containsEntry("in_method", "main")
 				.containsKey("insn_offsets"));
-		assertThat(call(tool, Map.of("kind", "method", "target_fqn", method + "(I)V")))
+		assertThat(firstResult(call(tool, Map.of("kind", "method", "targets", List.of(method + "(I)V")))))
 				.containsEntry("total", 0);
-		assertThatThrownBy(() -> tool.call(Map.of("kind", "method", "target_fqn", method)))
-				.isInstanceOfSatisfying(ToolException.class, error -> {
-					assertThat(error.code()).isEqualTo(ToolException.Code.INVALID_ARG);
-					assertThat(error.getMessage()).contains("target_fqn", "JVM descriptor");
-				});
-
-		assertThat(call(tool, Map.of("kind", "class", "target_fqn", "java.lang.System")))
+		assertThat(firstResult(call(tool, Map.of("kind", "method", "targets", List.of(method)))))
 				.containsEntry("total", 1);
-		assertThat(call(tool, Map.of("kind", "field", "target_fqn", "java.lang.System#out:Ljava/io/PrintStream;")))
-				.containsEntry("total", 1)
-				.containsEntry("op_summary", Map.of(
-						"read_count", 1, "write_count", 0, "init_count", 0));
+
+		Map<String, Object> autoBatch = call(tool, Map.of("targets", List.of(
+				method,
+				"java.lang.System",
+				"java.lang.System#out:Ljava/io/PrintStream;")));
+		assertThat(autoBatch).containsEntry("count", 3);
+		@SuppressWarnings("unchecked")
+		List<Map<String, Object>> autoResults = (List<Map<String, Object>>) autoBatch.get("results");
+		assertThat(autoResults.get(0)).containsEntry("kind", "method").containsEntry("total", 1);
+		assertThat(autoResults.get(1)).containsEntry("kind", "class").containsEntry("total", 1);
+		assertThat(autoResults.get(2)).containsEntry("kind", "field").containsEntry("total", 1)
+				.containsEntry("op_summary", Map.of("read_count", 1, "write_count", 0, "init_count", 0));
 	}
 
 	@Test
@@ -170,22 +172,16 @@ class DexToolsTest {
 
 		String fqn = "com.tencent.mm.ui.LauncherUI";
 		started = System.nanoTime();
-		Map<String, Object> code = call(new DecompileCodeTool(session),
-				Map.of("target", fqn, "annotate", "off"));
+		Map<String, Object> code = firstResult(call(new DecompileCodeTool(session),
+				Map.of("targets", List.of(fqn))));
 		long codeMs = (System.nanoTime() - started) / 1_000_000;
 		assertThat((String) code.get("code")).contains("class LauncherUI");
-		Map<String, Object> annotated = call(new DecompileCodeTool(session), Map.of("target", fqn));
-		@SuppressWarnings("unchecked")
-		List<Map<String, Object>> refs = (List<Map<String, Object>>) annotated.get("refs");
-		assertThat(refs).isNotEmpty();
-		Map<String, Object> resolved = call(new ResolveRefTool(session), Map.of(
-				"class_fqn", fqn, "ref_id", refs.get(0).get("ref_id")));
-		assertThat(resolved).containsKey("target_fqn").doesNotContainKey("uses_preview");
+		assertThat(code).doesNotContainKey("refs");
 
 		started = System.nanoTime();
-		Map<String, Object> xrefs = call(new XrefsToTool(session), Map.of(
-				"target_fqn", fqn + "#getInstance()Lcom/tencent/mm/ui/LauncherUI;",
-				"kind", "method"));
+		Map<String, Object> xrefs = firstResult(call(new XrefsToTool(session), Map.of(
+				"targets", List.of(fqn + "#getInstance()Lcom/tencent/mm/ui/LauncherUI;"),
+				"kind", "method")));
 		long xrefsMs = (System.nanoTime() - started) / 1_000_000;
 		assertThat(((Number) xrefs.get("total")).intValue()).isEqualTo(78);
 		String targetDex = session.read(project -> project.find(fqn).reader().getInputFileName());
@@ -201,6 +197,12 @@ class DexToolsTest {
 		assertThat((String) manifest.get("code")).contains("<manifest");
 		System.err.println("DEX benchmark open=" + openMs + "ms code=" + codeMs
 				+ "ms xrefs=" + xrefsMs + "ms");
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Map<String, Object> firstResult(Map<String, Object> batch) {
+		List<Map<String, Object>> results = (List<Map<String, Object>>) batch.get("results");
+		return results.get(0);
 	}
 
 	@SuppressWarnings("unchecked")

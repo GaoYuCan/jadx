@@ -49,6 +49,18 @@ final class DexReferenceIds {
 		return types.isEmpty() && methods.isEmpty() && fields.isEmpty();
 	}
 
+	BitSet types() {
+		return types;
+	}
+
+	BitSet methods() {
+		return methods;
+	}
+
+	BitSet fields() {
+		return fields;
+	}
+
 	boolean matches(InsnData insn) {
 		BitSet ids = switch (insn.getIndexType()) {
 			case TYPE_REF -> types;

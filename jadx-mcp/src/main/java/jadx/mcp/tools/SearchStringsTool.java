@@ -10,10 +10,10 @@ import java.util.Set;
 import io.modelcontextprotocol.spec.McpSchema.JsonSchema;
 
 import jadx.api.plugins.input.data.IClassData;
+import jadx.api.plugins.input.data.ICodeReader;
 import jadx.api.plugins.input.data.IFieldData;
 import jadx.api.plugins.input.data.IMethodData;
 import jadx.api.plugins.input.data.IMethodRef;
-import jadx.api.plugins.input.data.ICodeReader;
 import jadx.api.plugins.input.data.annotations.EncodedType;
 import jadx.api.plugins.input.data.annotations.EncodedValue;
 import jadx.api.plugins.input.data.annotations.IAnnotation;
@@ -26,19 +26,27 @@ import jadx.mcp.search.SearchEngine;
 import jadx.mcp.util.SchemaBuilder;
 
 /**
- * {@code search_strings} tool: byte-code level full-text search for string literals embedded in DEX:
+ * {@code search_strings} tool: byte-code level full-text search for string literals embedded in
+ * DEX:
  * <ul>
- *   <li>{@code const-string} instructions in method bodies (the bulk of strings used in app logic),</li>
- *   <li>{@code static_values} on final fields (e.g. {@code static final String FOO = "..."}),</li>
- *   <li>annotation parameters of any kind (e.g. retrofit's {@code @GET("/api/v1")}).</li>
+ * <li>{@code const-string} instructions in method bodies (the bulk of strings used in app
+ * logic),</li>
+ * <li>{@code static_values} on final fields (e.g. {@code static final String FOO = "..."}),</li>
+ * <li>annotation parameters of any kind (e.g. retrofit's {@code @GET("/api/v1")}).</li>
  * </ul>
  *
- * <p>Skips both Java decompilation and smali codegen entirely — typically 1-2 orders of magnitude faster
- * than {@link SearchCodeTool} for the same query. The right tool for hunting URLs, crypto algorithm names,
+ * <p>
+ * Skips both Java decompilation and smali codegen entirely — typically 1-2 orders of magnitude
+ * faster
+ * than {@link SearchCodeTool} for the same query. The right tool for hunting URLs, crypto algorithm
+ * names,
  * error messages, SharedPreferences keys, and similar literal-string targets.
  *
- * <p>Walks the input-plugin API ({@link IClassData} → {@link ICodeReader#visitInstructions}) directly, so no
- * MethodNode IR is constructed. The same path that {@code UsageInfoVisitor} uses for cross-references.
+ * <p>
+ * Walks the input-plugin API ({@link IClassData} → {@link ICodeReader#visitInstructions}) directly,
+ * so no
+ * MethodNode IR is constructed. The same path that {@code UsageInfoVisitor} uses for
+ * cross-references.
  */
 public final class SearchStringsTool extends AbstractTool {
 
@@ -66,7 +74,7 @@ public final class SearchStringsTool extends AbstractTool {
 				+ "`next_class_fqn` resume cursor. Each hit carries a `kind` field telling you which of the "
 				+ "three sources it came from (`const_string` / `static_value` / `annotation`). Note that "
 				+ "byte-code has no source line numbers; if you need source context for a `const_string` hit, "
-				+ "call `decompile_code` with the returned `class_fqn` + `method_signature`.";
+				+ "call `decompile_code` with `targets: [class_fqn]` (or `[class_fqn + '#' + method_name]`).";
 	}
 
 	@Override

@@ -176,22 +176,38 @@ public final class SymbolFilter {
 
 	private static int accessFlagMask(String token) {
 		switch (token.toLowerCase(Locale.ROOT)) {
-			case "public": return AccessFlags.PUBLIC;
-			case "private": return AccessFlags.PRIVATE;
-			case "protected": return AccessFlags.PROTECTED;
-			case "static": return AccessFlags.STATIC;
-			case "final": return AccessFlags.FINAL;
-			case "abstract": return AccessFlags.ABSTRACT;
-			case "native": return AccessFlags.NATIVE;
-			case "synthetic": return AccessFlags.SYNTHETIC;
-			case "volatile": return AccessFlags.VOLATILE;
-			case "transient": return AccessFlags.TRANSIENT;
-			case "varargs": return AccessFlags.VARARGS;
-			case "bridge": return AccessFlags.BRIDGE;
-			case "interface": return AccessFlags.INTERFACE;
-			case "enum": return AccessFlags.ENUM;
-			case "annotation": return AccessFlags.ANNOTATION;
-			default: return 0;
+			case "public":
+				return AccessFlags.PUBLIC;
+			case "private":
+				return AccessFlags.PRIVATE;
+			case "protected":
+				return AccessFlags.PROTECTED;
+			case "static":
+				return AccessFlags.STATIC;
+			case "final":
+				return AccessFlags.FINAL;
+			case "abstract":
+				return AccessFlags.ABSTRACT;
+			case "native":
+				return AccessFlags.NATIVE;
+			case "synthetic":
+				return AccessFlags.SYNTHETIC;
+			case "volatile":
+				return AccessFlags.VOLATILE;
+			case "transient":
+				return AccessFlags.TRANSIENT;
+			case "varargs":
+				return AccessFlags.VARARGS;
+			case "bridge":
+				return AccessFlags.BRIDGE;
+			case "interface":
+				return AccessFlags.INTERFACE;
+			case "enum":
+				return AccessFlags.ENUM;
+			case "annotation":
+				return AccessFlags.ANNOTATION;
+			default:
+				return 0;
 		}
 	}
 

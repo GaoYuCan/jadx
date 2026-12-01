@@ -4,7 +4,8 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
 /**
- * Shared Gson instance for tool result serialization. Pretty-printed for readability in the LLM context window.
+ * Shared Gson instance for tool result serialization. Pretty-printed for readability in the LLM
+ * context window.
  */
 public final class JsonUtil {
 

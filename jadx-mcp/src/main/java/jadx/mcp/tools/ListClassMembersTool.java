@@ -23,7 +23,8 @@ import jadx.mcp.format.SymbolFormat;
 import jadx.mcp.util.SchemaBuilder;
 
 /**
- * {@code class_members} tool: returns a class's methods and fields with descriptors and access flags
+ * {@code class_members} tool: returns a class's methods and fields with descriptors and access
+ * flags
  * without running the Java decompiler.
  * <p>
  * Reads the symbol tables that {@code ClassNode.load(IClassData)} populates eagerly; the heavy
@@ -44,7 +45,8 @@ public final class ListClassMembersTool extends AbstractTool {
 	public String description() {
 		return "List a class's methods and fields with descriptors, return / parameter / field types, and "
 				+ "access flags — no decompilation, no smali. Each method hit carries a `target` string "
-				+ "(`com.foo.A#bar(I)V`) ready to feed into `decompile_code`, `disassemble`, or `xrefs_to`. "
+				+ "(`com.foo.A#bar(I)V`) ready to feed into `decompile_code` (`targets`), `xrefs_to` (`targets`), or "
+				+ "`disassemble` (`target`). "
 				+ "Use this instead of `decompile_code` when you only need the API shape of a class.";
 	}
 

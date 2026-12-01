@@ -3,14 +3,16 @@ package jadx.mcp.tools;
 import jadx.mcp.util.ToolException;
 
 /**
- * Parser for the unified {@code target} string accepted by {@code decompile_code} and {@code disassemble}.
+ * Parser for the unified {@code target} string accepted by {@code decompile_code} and
+ * {@code disassemble}.
  *
  * <ul>
- *   <li>{@code com.foo.A} -> class</li>
- *   <li>{@code com.foo.A$Inner} -> inner class (the {@code $} is preserved)</li>
- *   <li>{@code com.foo.A#bar} -> method by name (descriptor optional; multi-overload resolution is the caller's job)</li>
- *   <li>{@code com.foo.A#bar(I)V} -> method with precise jvm descriptor</li>
- *   <li>{@code com.foo.A#&lt;init&gt;()V} -> constructor</li>
+ * <li>{@code com.foo.A} -> class</li>
+ * <li>{@code com.foo.A$Inner} -> inner class (the {@code $} is preserved)</li>
+ * <li>{@code com.foo.A#bar} -> method by name (descriptor optional; multi-overload resolution is
+ * the caller's job)</li>
+ * <li>{@code com.foo.A#bar(I)V} -> method with precise jvm descriptor</li>
+ * <li>{@code com.foo.A#&lt;init&gt;()V} -> constructor</li>
  * </ul>
  */
 public final class TargetParser {

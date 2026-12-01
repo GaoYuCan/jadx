@@ -11,13 +11,11 @@ import org.jetbrains.annotations.Nullable;
 
 import jadx.api.JadxDecompiler;
 import jadx.mcp.dex.DexProject;
-import jadx.mcp.format.RefTableCache;
 import jadx.mcp.util.ToolException;
 
 /** Owns the active DEX index and serializes operations that create a local JADX context. */
 public final class JadxSession implements Closeable {
 	private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
-	private final RefTableCache refTableCache = new RefTableCache();
 
 	private File inputFile;
 	private DexProject project;
@@ -63,7 +61,6 @@ public final class JadxSession implements Closeable {
 			} finally {
 				project = null;
 				inputFile = null;
-				refTableCache.invalidateAll();
 			}
 		}
 	}
@@ -98,10 +95,6 @@ public final class JadxSession implements Closeable {
 		} finally {
 			lock.writeLock().unlock();
 		}
-	}
-
-	public RefTableCache refCache() {
-		return refTableCache;
 	}
 
 	private DexProject requireProject() {

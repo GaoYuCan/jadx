@@ -15,9 +15,12 @@ import jadx.mcp.util.ToolException;
 /**
  * Resolves a {@link Target} against a local {@link JadxDecompiler}.
  * <p>
- * Class-only targets perform a straight FQN lookup. Method targets either match exactly by jvm short-id when
- * the descriptor is given, or, when only a method name is provided, return a single match if unambiguous and
- * raise a structured {@link ToolException} (code {@code AMBIGUOUS}) listing all overloads otherwise.
+ * Class-only targets perform a straight FQN lookup. Method targets either match exactly by jvm
+ * short-id when
+ * the descriptor is given, or, when only a method name is provided, return a single match if
+ * unambiguous and
+ * raise a structured {@link ToolException} (code {@code AMBIGUOUS}) listing all overloads
+ * otherwise.
  */
 public final class TargetResolver {
 
